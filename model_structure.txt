@@ -1,0 +1,27 @@
+
+================================================================================
+                        NEURAL NETWORK ARCHITECTURE
+================================================================================
+
+CLIENT SIDE                    SPLIT POINT              SERVER SIDE
+─────────────────              ───────────              ───────────
+
+Input (28×28 = 784)
+    ↓
+Flatten (784)
+    ↓
+Linear (784 → 128)  ──────────►  Activations  ───────►  Linear (128 → 64)
+    ↓                (128-dim)                  (128)      ↓
+ReLU                                                         ReLU
+    ↓                                                          ↓
+[Client Output]                                            Linear (64 → 10)
+                                                              ↓
+                                                         Output (10 classes)
+
+PARAMETER COUNT:
+────────────────
+Client Model:  ~100K parameters
+Server Model:  ~8K parameters
+Total:         ~108K parameters
+
+================================================================================

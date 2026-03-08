@@ -1,0 +1,210 @@
+================================================================================
+                    HYBRID SPLIT-FEDERATED LEARNING ARCHITECTURE
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           SYSTEM OVERVIEW                                    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    ┌──────────────┐      ┌──────────────┐      ┌──────────────┐
+    │   Client 1   │      │   Client 2   │      │   Client 3   │
+    │              │      │              │      │              │
+    │  Local Data  │      │  Local Data  │      │  Local Data  │
+    │  (MNIST)     │      │  (MNIST)     │      │  (MNIST)     │
+    └──────┬───────┘      └──────┬───────┘      └──────┬───────┘
+           │                     │                     │
+           │                     │                     │
+    ┌──────▼─────────────────────▼─────────────────────▼──────┐
+    │                                                          │
+    │              CLIENT-SIDE NEURAL NETWORK                 │
+    │                                                          │
+    │  Input (28×28)                                           │
+    │      ↓                                                   │
+    │  Flatten (784)                                           │
+    │      ↓                                                   │
+    │  Linear (784 → 128)                                      │
+    │      ↓                                                   │
+    │  ReLU                                                    │
+    │      ↓                                                   │
+    │  Activations (128-dim) ────────────────────────────────┐
+    │                                                          │
+    └──────────────────────────────────────────────────────────┘
+                                                               │
+                                                               │
+    ┌──────────────────────────────────────────────────────────▼──────┐
+    │                                                                  │
+    │                    CENTRAL SERVER                                │
+    │                                                                  │
+    │  ┌──────────────────────────────────────────────────────────┐  │
+    │  │         SERVER-SIDE NEURAL NETWORK                        │  │
+    │  │                                                            │  │
+    │  │  Activations (128) ←─────────────────────────────────────┘  │
+    │  │      ↓                                                       │
+    │  │  Linear (128 → 64)                                          │
+    │  │      ↓                                                       │
+    │  │  ReLU                                                       │
+    │  │      ↓                                                       │
+    │  │  Linear (64 → 10)                                           │
+    │  │      ↓                                                       │
+    │  │  Output (10 classes)                                        │
+    │  │      ↓                                                       │
+    │  │  Loss Computation                                           │
+    │  │      ↓                                                       │
+    │  │  Backpropagation                                            │
+    │  └────────────────────────────────────────────────────────────┘  │
+    │                                                                  │
+    │  ┌──────────────────────────────────────────────────────────┐  │
+    │  │         FEDERATED AGGREGATION (FedAvg)                    │  │
+    │  │                                                            │  │
+    │  │  Collect parameters from all clients                       │  │
+    │  │      ↓                                                       │
+    │  │  Weighted Average:                                          │  │
+    │  │      w_global = Σ (n_k/n) * w_k                            │  │
+    │  │      ↓                                                       │
+    │  │  Update Global Model                                        │  │
+    │  │      ↓                                                       │
+    │  │  Distribute to Clients                                      │  │
+    │  └────────────────────────────────────────────────────────────┘  │
+    │                                                                  │
+    │  ┌──────────────────────────────────────────────────────────┐  │
+    │  │         PRIVACY MECHANISM                                 │  │
+    │  │                                                            │  │
+    │  │  Noise Injection:                                         │  │
+    │  │      activations_noisy = activations + N(0, σ²)           │  │
+    │  │      gradients_noisy = gradients + N(0, σ²)               │  │
+    │  └────────────────────────────────────────────────────────────┘  │
+    │                                                                  │
+    └──────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+                            TRAINING WORKFLOW
+================================================================================
+
+EPOCH ITERATION:
+────────────────
+
+1. INITIALIZATION
+   ├─ Partition dataset among clients
+   ├─ Initialize client models (first layers)
+   └─ Initialize server model (remaining layers)
+
+2. FOR EACH CLIENT (Parallel):
+   ├─ Load local batch
+   ├─ Forward pass through client layers
+   ├─ Generate activations
+   └─ Send activations to server
+
+3. SERVER PROCESSING:
+   ├─ Receive activations from all clients
+   ├─ Forward pass through server layers
+   ├─ Compute loss
+   ├─ Backpropagation
+   └─ Compute gradients
+
+4. FEDERATED AGGREGATION:
+   ├─ Collect model parameters from all clients
+   ├─ Compute weighted average (FedAvg)
+   └─ Update global model
+
+5. MODEL DISTRIBUTION:
+   ├─ Distribute updated model to all clients
+   └─ Repeat for next epoch
+
+
+================================================================================
+                        DATA FLOW DIAGRAM
+================================================================================
+
+CLIENT SIDE:                          SERVER SIDE:
+────────────                          ────────────
+
+Input Images                          Activations (128-dim)
+    ↓                                      ↓
+Flatten (784)                         Linear (128→64)
+    ↓                                      ↓
+Linear (784→128)                      ReLU
+    ↓                                      ↓
+ReLU                                  Linear (64→10)
+    ↓                                      ↓
+Activations ────────────────────────► Output (10 classes)
+    ↑                                      ↓
+    │                                  Loss Computation
+    │                                      ↓
+    │                                  Backpropagation
+    │                                      ↓
+    └────────────────────────────────── Gradients
+
+
+================================================================================
+                    COMMUNICATION OVERHEAD COMPARISON
+================================================================================
+
+APPROACH                    DATA TRANSMITTED          SIZE (per batch)
+─────────────────────────────────────────────────────────────────────────────
+Federated Learning          Full model parameters     ~400 KB
+                            (millions of params)
+
+Split Learning              Activations only          ~32 KB
+                            (128-dim vector)
+
+Hybrid SFL                  Activations only          ~32 KB
+(Our Approach)              (128-dim vector)         + Aggregation overhead
+
+ADVANTAGE: 12.5× reduction in communication compared to FL
+
+
+================================================================================
+                        PRIVACY PROTECTION MECHANISM
+================================================================================
+
+NOISE INJECTION:
+────────────────
+
+1. Gradient Noise:
+   gradients_noisy = gradients + N(0, σ²)
+   
+   Protection: Makes gradient-based attacks difficult
+   Trade-off: Higher noise → Better privacy, Lower accuracy
+
+2. Activation Noise:
+   activations_noisy = activations + N(0, σ²)
+   
+   Protection: Makes data reconstruction attacks difficult
+   Trade-off: Higher noise → Better privacy, Lower accuracy
+
+ATTACKS MITIGATED:
+──────────────────
+✓ Data Reconstruction Attacks
+✓ Membership Inference Attacks
+✓ Property Inference Attacks
+
+
+================================================================================
+                            MODEL ARCHITECTURE
+================================================================================
+
+COMPLETE NETWORK (Split at Layer 2):
+─────────────────────────────────────
+
+Layer 1: Input (28×28 = 784)          [CLIENT]
+    ↓
+Layer 2: Linear (784 → 128) + ReLU    [CLIENT]
+    ↓
+    ──────────── SPLIT POINT ────────────
+    ↓
+Layer 3: Linear (128 → 64) + ReLU     [SERVER]
+    ↓
+Layer 4: Linear (64 → 10)              [SERVER]
+    ↓
+Output: 10 classes (MNIST digits)     [SERVER]
+
+
+PARAMETER COUNT:
+────────────────
+Client Model:  ~100K parameters
+Server Model:  ~8K parameters
+Total:         ~108K parameters
+
+
+================================================================================

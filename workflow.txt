@@ -1,0 +1,33 @@
+
+================================================================================
+                            TRAINING WORKFLOW
+================================================================================
+
+1. INITIALIZATION
+   ├─ Partition dataset among clients
+   ├─ Initialize client models (first layers)
+   └─ Initialize server model (remaining layers)
+
+2. FOR EACH CLIENT (Parallel):
+   ├─ Load local batch
+   ├─ Forward pass through client layers
+   ├─ Generate activations
+   └─ Send activations to server
+
+3. SERVER PROCESSING:
+   ├─ Receive activations from all clients
+   ├─ Forward pass through server layers
+   ├─ Compute loss
+   ├─ Backpropagation
+   └─ Compute gradients
+
+4. FEDERATED AGGREGATION:
+   ├─ Collect model parameters from all clients
+   ├─ Compute weighted average (FedAvg)
+   └─ Update global model
+
+5. MODEL DISTRIBUTION:
+   ├─ Distribute updated model to all clients
+   └─ Repeat for next epoch
+
+================================================================================
